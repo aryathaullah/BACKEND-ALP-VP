@@ -32,6 +32,14 @@ Demo account (from `prisma/seed.ts`): `demo@canibuy.app` / `canibuy-demo`
 | POST | `/auth/login` | Get an access token |
 | GET | `/budget/today` | Safe-to-spend prediction for today |
 | POST | `/budget/simulate` | Check whether a purchase is affordable (`{ "price": 50000 }`) |
+| GET | `/transactions` | List transactions, newest first (`?type=EXPENSE&from=&to=&limit=50&offset=0`) |
+| GET | `/transactions/summary` | Total income, expense, balance and the latest transactions (`?from=&to=&recent=5`) |
+| GET | `/transactions/:id` | Get one transaction |
+| POST | `/transactions` | Create a transaction (`{ "type": "EXPENSE", "amount": 20000, "description": "Kopi", "category": "Food", "date": "2026-12-07T13:45:00+07:00" }`) |
+| PATCH | `/transactions/:id` | Update some fields of a transaction |
+| DELETE | `/transactions/:id` | Delete a transaction |
+
+All `/budget` and `/transactions` routes need `Authorization: Bearer <accessToken>`.
 
 ## How the prediction works
 

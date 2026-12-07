@@ -5,6 +5,7 @@ import { errorHandler } from './middleware/error-handler';
 import { authenticate } from './middleware/auth';
 import authRoutes from './routes/auth.routes';
 import budgetRoutes from './routes/budget.routes';
+import transactionRoutes from './routes/transaction.routes';
 import { ErrorResponse } from './models/error.response';
 import { openAPIDocument } from './validations/open-api';
 
@@ -20,6 +21,7 @@ app.get('/openapi.json', function openAPIJson(_req: Request, res: Response) {
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(openAPIDocument));
 app.use('/auth', authRoutes);
 app.use('/budget', authenticate, budgetRoutes);
+app.use('/transactions', authenticate, transactionRoutes);
 app.use(function notFound(_req: Request, res: Response) {
   res.status(404).json({ error: 'Route not found' } satisfies ErrorResponse);
 });

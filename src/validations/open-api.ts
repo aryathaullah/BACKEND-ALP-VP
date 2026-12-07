@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { createDocument } from 'zod-openapi';
 import { credentials, registration } from './auth.validation';
 import { simulation } from './budget.validation';
+import { summaryQuery, transactionInput, transactionQuery, transactionUpdate } from './transaction.validation';
 
 const authResponse = z.object({
   accessToken: z.string().min(1),
@@ -38,6 +39,32 @@ const simulationResponse = z.object({
   nextAllowanceDate: z.iso.datetime(),
 }).meta({ id: 'Simulation' });
 
+const transactionResponse = z.object({
+  id: z.uuid(),
+  type: z.enum(['INCOME', 'EXPENSE']),
+  amount: z.number().int(),
+  description: z.string(),
+  category: z.string(),
+  date: z.iso.datetime(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+}).meta({ id: 'Transaction' });
+
+const transactionListResponse = z.object({
+  items: z.array(transactionResponse),
+  total: z.number().int(),
+}).meta({ id: 'TransactionList' });
+
+const cashflowSummaryResponse = z.object({
+  income: z.number().int(),
+  expense: z.number().int(),
+  balance: z.number().int(),
+  count: z.number().int(),
+  recent: z.array(transactionResponse),
+}).meta({ id: 'CashflowSummary' });
+
+const idParam = z.object({ id: z.uuid() });
+
 const json = function json(schema: z.ZodType, description: string) {
   return {
     description,
@@ -70,7 +97,7 @@ export const openAPIDocument = createDocument({
     version: '0.1.0',
     description: 'Budget prediction API for the CanIBuy app',
   },
-  tags: [{ name: 'Auth' }, { name: 'Budget' }],
+  tags: [{ name: 'Auth' }, { name: 'Budget' }, { name: 'Transactions' }],
   components: {
     securitySchemes: {
       bearerAuth: {
@@ -125,6 +152,80 @@ export const openAPIDocument = createDocument({
           200: json(simulationResponse, 'Purchase simulation'),
           400: error('Invalid price'),
           401: unauthorized,
+        },
+        security: secured,
+      },
+    },
+    '/transactions': {
+      get: {
+        tags: ['Transactions'],
+        summary: 'List transactions, newest first',
+        requestParams: { query: transactionQuery },
+        responses: {
+          200: json(transactionListResponse, 'Transactions'),
+          400: error('Invalid filter'),
+          401: unauthorized,
+        },
+        security: secured,
+      },
+      post: {
+        tags: ['Transactions'],
+        summary: 'Create a transaction',
+        requestBody: body(transactionInput),
+        responses: {
+          201: json(transactionResponse, 'Created'),
+          400: error('Invalid transaction'),
+          401: unauthorized,
+        },
+        security: secured,
+      },
+    },
+    '/transactions/summary': {
+      get: {
+        tags: ['Transactions'],
+        summary: 'Total income, expense, balance and the latest transactions',
+        requestParams: { query: summaryQuery },
+        responses: {
+          200: json(cashflowSummaryResponse, 'Cashflow summary'),
+          400: error('Invalid filter'),
+          401: unauthorized,
+        },
+        security: secured,
+      },
+    },
+    '/transactions/{id}': {
+      get: {
+        tags: ['Transactions'],
+        summary: 'Get one transaction',
+        requestParams: { path: idParam },
+        responses: {
+          200: json(transactionResponse, 'Transaction'),
+          401: unauthorized,
+          404: error('Transaction not found'),
+        },
+        security: secured,
+      },
+      patch: {
+        tags: ['Transactions'],
+        summary: 'Update some fields of a transaction',
+        requestParams: { path: idParam },
+        requestBody: body(transactionUpdate),
+        responses: {
+          200: json(transactionResponse, 'Updated'),
+          400: error('Invalid transaction'),
+          401: unauthorized,
+          404: error('Transaction not found'),
+        },
+        security: secured,
+      },
+      delete: {
+        tags: ['Transactions'],
+        summary: 'Delete a transaction',
+        requestParams: { path: idParam },
+        responses: {
+          204: { description: 'Deleted' },
+          401: unauthorized,
+          404: error('Transaction not found'),
         },
         security: secured,
       },
