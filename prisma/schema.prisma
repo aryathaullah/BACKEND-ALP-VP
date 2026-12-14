@@ -34,11 +34,16 @@ model Transaction {
   description String
   category    String
   date        DateTime        @default(now())
+  /// Where the transaction came from: MANUAL (typed in the app) or a parser id such as "bca".
+  source      String          @default("MANUAL")
+  /// Id of the bank notification it was imported from, so the same notification is never saved twice.
+  externalId  String?         @map("external_id")
   createdAt   DateTime        @default(now()) @map("created_at")
   updatedAt   DateTime        @updatedAt @map("updated_at")
   userId      String          @db.Uuid
   user        User            @relation(fields: [userId], references: [id])
 
+  @@unique([userId, externalId])
   @@index([userId, date])
 }
 

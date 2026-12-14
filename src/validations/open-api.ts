@@ -3,6 +3,8 @@ import { createDocument } from 'zod-openapi';
 import { credentials, registration } from './auth.validation';
 import { simulation } from './budget.validation';
 import { summaryQuery, transactionInput, transactionQuery, transactionUpdate } from './transaction.validation';
+import { upcomingPaymentInput, upcomingPaymentQuery, upcomingPaymentUpdate } from './upcoming-payment.validation';
+import { profileUpdate } from './profile.validation';
 
 const authResponse = z.object({
   accessToken: z.string().min(1),
@@ -46,6 +48,8 @@ const transactionResponse = z.object({
   description: z.string(),
   category: z.string(),
   date: z.iso.datetime(),
+  source: z.string(),
+  externalId: z.string().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 }).meta({ id: 'Transaction' });
@@ -62,6 +66,33 @@ const cashflowSummaryResponse = z.object({
   count: z.number().int(),
   recent: z.array(transactionResponse),
 }).meta({ id: 'CashflowSummary' });
+
+const upcomingPaymentResponse = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  amount: z.number().int(),
+  dueDate: z.iso.datetime(),
+  status: z.string(),
+  icon: z.string(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+}).meta({ id: 'UpcomingPayment' });
+
+const upcomingPaymentListResponse = z.object({
+  items: z.array(upcomingPaymentResponse),
+  total: z.number().int(),
+  totalAmount: z.number().int(),
+}).meta({ id: 'UpcomingPaymentList' });
+
+const profileResponse = z.object({
+  id: z.uuid(),
+  email: z.string(),
+  name: z.string(),
+  currency: z.string(),
+  allowanceDay: z.number().int(),
+  emergencyReserve: z.number().int(),
+  notificationsEnabled: z.boolean(),
+}).meta({ id: 'Profile' });
 
 const idParam = z.object({ id: z.uuid() });
 
@@ -97,7 +128,7 @@ export const openAPIDocument = createDocument({
     version: '0.1.0',
     description: 'Budget prediction API for the CanIBuy app',
   },
-  tags: [{ name: 'Auth' }, { name: 'Budget' }, { name: 'Transactions' }],
+  tags: [{ name: 'Auth' }, { name: 'Budget' }, { name: 'Transactions' }, { name: 'Upcoming payments' }, { name: 'Profile' }],
   components: {
     securitySchemes: {
       bearerAuth: {
@@ -173,6 +204,7 @@ export const openAPIDocument = createDocument({
         summary: 'Create a transaction',
         requestBody: body(transactionInput),
         responses: {
+          200: json(transactionResponse, 'Already saved (same externalId); nothing was created'),
           201: json(transactionResponse, 'Created'),
           400: error('Invalid transaction'),
           401: unauthorized,
@@ -226,6 +258,90 @@ export const openAPIDocument = createDocument({
           204: { description: 'Deleted' },
           401: unauthorized,
           404: error('Transaction not found'),
+        },
+        security: secured,
+      },
+    },
+    '/upcoming-payments': {
+      get: {
+        tags: ['Upcoming payments'],
+        summary: 'List upcoming payments, soonest first',
+        requestParams: { query: upcomingPaymentQuery },
+        responses: {
+          200: json(upcomingPaymentListResponse, 'Upcoming payments'),
+          400: error('Invalid filter'),
+          401: unauthorized,
+        },
+        security: secured,
+      },
+      post: {
+        tags: ['Upcoming payments'],
+        summary: 'Create an upcoming payment',
+        requestBody: body(upcomingPaymentInput),
+        responses: {
+          201: json(upcomingPaymentResponse, 'Created'),
+          400: error('Invalid upcoming payment'),
+          401: unauthorized,
+        },
+        security: secured,
+      },
+    },
+    '/upcoming-payments/{id}': {
+      get: {
+        tags: ['Upcoming payments'],
+        summary: 'Get one upcoming payment',
+        requestParams: { path: idParam },
+        responses: {
+          200: json(upcomingPaymentResponse, 'Upcoming payment'),
+          401: unauthorized,
+          404: error('Upcoming payment not found'),
+        },
+        security: secured,
+      },
+      patch: {
+        tags: ['Upcoming payments'],
+        summary: 'Update some fields of an upcoming payment',
+        requestParams: { path: idParam },
+        requestBody: body(upcomingPaymentUpdate),
+        responses: {
+          200: json(upcomingPaymentResponse, 'Updated'),
+          400: error('Invalid upcoming payment'),
+          401: unauthorized,
+          404: error('Upcoming payment not found'),
+        },
+        security: secured,
+      },
+      delete: {
+        tags: ['Upcoming payments'],
+        summary: 'Delete an upcoming payment',
+        requestParams: { path: idParam },
+        responses: {
+          204: { description: 'Deleted' },
+          401: unauthorized,
+          404: error('Upcoming payment not found'),
+        },
+        security: secured,
+      },
+    },
+    '/profile': {
+      get: {
+        tags: ['Profile'],
+        summary: "Get the signed-in user's profile",
+        responses: {
+          200: json(profileResponse, 'Profile'),
+          401: unauthorized,
+        },
+        security: secured,
+      },
+      patch: {
+        tags: ['Profile'],
+        summary: 'Update some profile fields',
+        requestBody: body(profileUpdate),
+        responses: {
+          200: json(profileResponse, 'Updated'),
+          400: error('Invalid profile'),
+          401: unauthorized,
+          409: error('Email already in use'),
         },
         security: secured,
       },

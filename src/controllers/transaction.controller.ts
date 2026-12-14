@@ -61,7 +61,8 @@ export async function create(req: Request, res: Response, next: NextFunction) {
     return badRequest(res, input.error);
   }
   try {
-    return res.status(201).json((await transactionService.create(res.locals.userId, input.data)) satisfies TransactionResponse);
+    const { transaction, created } = await transactionService.create(res.locals.userId, input.data);
+    return res.status(created ? 201 : 200).json(transaction satisfies TransactionResponse);
   } catch (error) {
     return next(error);
   }

@@ -11,8 +11,9 @@ const transactionId = '22222222-2222-4222-8222-222222222222';
 const authorization = `Bearer ${authService.token(userId)}`;
 
 test('transaction endpoints require a token and validate input', async function transactionEndpoints(t) {
-  const create = t.mock.method(transactionService, 'create', async function create(_userId: string, input: object) {
-    return { id: transactionId, ...input } as Awaited<ReturnType<typeof transactionService.create>>;
+  const create = t.mock.method(transactionService, 'create', async function create(_userId: string, input: { externalId?: string }) {
+    const transaction = { id: transactionId, ...input } as Awaited<ReturnType<typeof transactionService.create>>['transaction'];
+    return { transaction, created: input.externalId !== 'seen-before' };
   });
   const summary = t.mock.method(transactionService, 'summary', async function summary() {
     return { income: 5000, expense: 2000, balance: 3000, count: 2, recent: [] };
@@ -30,6 +31,11 @@ test('transaction endpoints require a token and validate input', async function 
   assert.equal(created.status, 201);
   assert.equal(created.body.id, transactionId);
   assert.equal(create.mock.calls[0].arguments[0], userId);
+
+  const imported = { ...valid, source: 'bca', externalId: 'seen-before' };
+  assert.equal((await request(app).post('/transactions').set('Authorization', authorization).send(imported)).status, 200);
+  assert.equal((await request(app).post('/transactions').set('Authorization', authorization).send({ ...imported, source: 'b c a' })).status, 400);
+  assert.equal((await request(app).patch(`/transactions/${transactionId}`).set('Authorization', authorization).send({ externalId: 'x' })).status, 400);
 
   const summaryResponse = await request(app).get('/transactions/summary').set('Authorization', authorization);
   assert.equal(summaryResponse.status, 200);

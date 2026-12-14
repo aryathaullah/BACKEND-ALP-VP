@@ -5,6 +5,8 @@ export interface TransactionResponse {
   description: string;
   category: string;
   date: Date;
+  source: string;
+  externalId: string | null;
   createdAt: Date;
   updatedAt: Date;
 }

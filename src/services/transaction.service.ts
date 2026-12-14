@@ -16,6 +16,8 @@ function toResponse(transaction: Transaction): TransactionResponse {
     description: transaction.description,
     category: transaction.category,
     date: transaction.date,
+    source: transaction.source,
+    externalId: transaction.externalId,
     createdAt: transaction.createdAt,
     updatedAt: transaction.updatedAt,
   };
@@ -43,6 +45,7 @@ export const transactionService = {
     const where: Prisma.TransactionWhereInput = {
       userId,
       type: query.type,
+      source: query.source,
       date: dateRange(query.from, query.to),
     };
     const [items, total] = await prisma.$transaction([
@@ -65,18 +68,47 @@ export const transactionService = {
     return toResponse(transaction);
   },
 
+  /**
+   * Creates a transaction. When [input.externalId] was already saved for this user (the same bank
+   * notification sent twice), nothing is created and the saved one is returned with created = false.
+   */
   async create(userId: string, input: TransactionInput) {
-    const transaction = await prisma.transaction.create({
-      data: {
-        type: input.type,
-        amount: input.amount,
-        description: input.description,
-        category: input.category,
-        date: input.date ? new Date(input.date) : undefined,
-        userId,
-      },
-    });
-    return toResponse(transaction);
+    const existing = async function existing() {
+      if (!input.externalId) {
+        return null;
+      }
+      return prisma.transaction.findUnique({
+        where: { userId_externalId: { userId, externalId: input.externalId } },
+      });
+    };
+    const saved = await existing();
+    if (saved) {
+      return { transaction: toResponse(saved), created: false };
+    }
+    try {
+      const transaction = await prisma.transaction.create({
+        data: {
+          type: input.type,
+          amount: input.amount,
+          description: input.description,
+          category: input.category,
+          date: input.date ? new Date(input.date) : undefined,
+          source: input.source ?? 'MANUAL',
+          externalId: input.externalId,
+          userId,
+        },
+      });
+      return { transaction: toResponse(transaction), created: true };
+    } catch (error) {
+      // Two requests with the same externalId at the same time: return the one that won.
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        const winner = await existing();
+        if (winner) {
+          return { transaction: toResponse(winner), created: false };
+        }
+      }
+      throw error;
+    }
   },
 
   async update(userId: string, id: string, input: TransactionUpdate) {
