@@ -3,6 +3,6 @@ import * as controller from '../controllers/profile.controller';
 
 const router = Router();
 router.get('/', controller.get);
-router.put('/', controller.update);
+router.patch('/', controller.update);
 
 export default router;

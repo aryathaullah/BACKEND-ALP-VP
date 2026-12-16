@@ -1,6 +1,7 @@
 export interface ProfileResponse {
-  name: string;
+  id: string;
   email: string;
+  name: string;
   currency: string;
   allowanceDay: number;
   emergencyReserve: number;
