@@ -5,4 +5,7 @@ export const credentials = z.object({
   password: z.string().min(1),
 }).strict();
 
-export const registration = credentials.extend({ password: z.string().min(9) });
+export const registration = credentials.extend({
+  name: z.string().trim().min(1).max(100),
+  password: z.string().min(9),
+});

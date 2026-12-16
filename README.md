@@ -21,7 +21,7 @@ Demo account (from `prisma/seed.ts`): `demo@canibuy.app` / `canibuy-demo`
 | Table | Used by |
 |---|---|
 | `User` | Auth, Profile (name, currency, allowance day, emergency reserve, notifications) |
-| `Transaction` | Activity, Add Transaction (type, amount, description, category, date) |
+| `Transaction` | Activity, Add Transaction, bank notifications (type, amount, description, category, date, source, externalId) |
 | `UpcomingPayment` | Upcoming, Add Payment (name, amount, due date, status, icon) |
 
 ## Endpoints
@@ -32,6 +32,22 @@ Demo account (from `prisma/seed.ts`): `demo@canibuy.app` / `canibuy-demo`
 | POST | `/auth/login` | Get an access token |
 | GET | `/budget/today` | Safe-to-spend prediction for today |
 | POST | `/budget/simulate` | Check whether a purchase is affordable (`{ "price": 50000 }`) |
+| GET | `/transactions` | List transactions, newest first (`?type=EXPENSE&from=&to=&limit=50&offset=0`) |
+| GET | `/transactions/summary` | Total income, expense, balance and the latest transactions (`?from=&to=&recent=5`) |
+| GET | `/transactions/:id` | Get one transaction |
+| POST | `/transactions` | Create a transaction (`{ "type": "EXPENSE", "amount": 20000, "description": "Kopi", "category": "Food", "date": "2026-12-07T13:45:00+07:00" }`). Bank notifications also send `source` (parser id, e.g. `"bca"`) and `externalId`; sending the same `externalId` again returns the saved one with `200` instead of creating a duplicate |
+| PATCH | `/transactions/:id` | Update some fields of a transaction |
+| DELETE | `/transactions/:id` | Delete a transaction |
+| GET | `/upcoming-payments` | List upcoming payments, soonest first, with `total` and `totalAmount` |
+| GET | `/upcoming-payments/:id` | Get one upcoming payment |
+| POST | `/upcoming-payments` | Create one (`{ "name": "Rent / Kos", "amount": 800000, "dueDate": "2026-12-20", "status": "Planned", "icon": "home" }`) |
+| PATCH | `/upcoming-payments/:id` | Update some fields |
+| DELETE | `/upcoming-payments/:id` | Delete one |
+| GET | `/profile` | The signed-in user's name, email, currency, allowance day, emergency reserve, notifications |
+| PATCH | `/profile` | Update some of those fields (`{ "allowanceDay": 25 }`) |
+| GET | `/health` | `{ "status": "ok" }`, no token needed |
+
+All routes except `/auth`, `/health` and `/docs` need `Authorization: Bearer <accessToken>`.
 
 ## How the prediction works
 

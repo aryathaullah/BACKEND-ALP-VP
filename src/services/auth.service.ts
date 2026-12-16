@@ -13,9 +13,9 @@ async function hashPassword(password: string) {
 }
 
 export const authService = {
-  async register(email: string, password: string) {
+  async register(name: string, email: string, password: string) {
     const passwordHash = await hashPassword(password);
-    return prisma.user.create({ data: { email, passwordHash } });
+    return prisma.user.create({ data: { name, email, passwordHash } });
   },
   async login(email: string, password: string) {
     const user = await prisma.user.findUnique({ where: { email } });
