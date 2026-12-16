@@ -15,3 +15,13 @@ export interface BudgetTodayResponse {
   method: string;
   trainingDays: number;
 }
+
+export interface SimulationResponse {
+  price: number;
+  verdict: string;
+  remainingTodayBefore: number;
+  remainingTodayAfter: number;
+  tomorrowBudget: number;
+  projectedEndBalance: number;
+  nextAllowanceDate: Date;
+}

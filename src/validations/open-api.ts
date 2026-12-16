@@ -4,6 +4,7 @@ import { credentials, registration } from './auth.validation';
 import { summaryQuery, transactionInput, transactionQuery, transactionUpdate } from './transaction.validation';
 import { upcomingPaymentInput, upcomingPaymentQuery, upcomingPaymentUpdate } from './upcoming-payment.validation';
 import { profileUpdate } from './profile.validation';
+import { simulation } from './budget.validation';
 
 const authResponse = z.object({
   accessToken: z.string().min(1),
@@ -27,9 +28,19 @@ const budgetTodayResponse = z.object({
   predictedSpending: z.number().int(),
   projectedEndBalance: z.number().int(),
   status: z.enum(['ON_TRACK', 'OVERSPENDING']),
-  method: z.enum(['none']),
+  method: z.enum(['equal-split']),
   trainingDays: z.number().int(),
 }).meta({ id: 'BudgetToday' });
+
+const simulationResponse = z.object({
+  price: z.number().int(),
+  verdict: z.enum(['SAFE', 'CAREFUL', 'NOT_YET']),
+  remainingTodayBefore: z.number().int(),
+  remainingTodayAfter: z.number().int(),
+  tomorrowBudget: z.number().int(),
+  projectedEndBalance: z.number().int(),
+  nextAllowanceDate: z.iso.datetime(),
+}).meta({ id: 'Simulation' });
 
 const transactionResponse = z.object({
   id: z.uuid(),
@@ -156,9 +167,22 @@ export const openAPIDocument = createDocument({
     '/budget/today': {
       get: {
         tags: ['Budget'],
-        summary: 'Balance and bills until the next allowance',
+        summary: 'Safe-to-spend for today: free money split evenly until the next allowance',
         responses: {
           200: json(budgetTodayResponse, 'Budget for today'),
+          401: unauthorized,
+        },
+        security: secured,
+      },
+    },
+    '/budget/simulate': {
+      post: {
+        tags: ['Budget'],
+        summary: 'Check whether the user can afford a purchase',
+        requestBody: body(simulation),
+        responses: {
+          200: json(simulationResponse, 'Purchase simulation'),
+          400: error('Invalid price'),
           401: unauthorized,
         },
         security: secured,
