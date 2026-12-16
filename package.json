@@ -9,7 +9,9 @@
     "test": "tsx --test tests/*.test.ts",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
-    "prisma:seed": "tsx prisma/seed.ts"
+    "prisma:seed": "tsx prisma/seed.ts",
+    "prisma:seed-user": "tsx prisma/seed-user.ts",
+    "prisma:import": "tsx prisma/import-transactions.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
