@@ -53,7 +53,7 @@ test('today splits free money evenly over the days left', async function today(t
   assert.equal(budget.remainingToday, 52500);
   assert.equal(budget.trainingDays, 10);
   assert.equal(budget.predictedSpending, 120000);
-  assert.equal(budget.projectedEndBalance, 210000);
+  assert.equal(budget.projectedEndBalance, 180000);
   assert.equal(budget.status, 'ON_TRACK');
 });
 

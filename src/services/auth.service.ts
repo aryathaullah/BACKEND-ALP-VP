@@ -48,6 +48,6 @@ export const authService = {
     if (!secret) {
       throw new Error('JWT_SECRET is required');
     }
-    return jwt.sign({}, secret, { subject: userId, expiresIn: '1h', algorithm: 'HS256' });
+    return jwt.sign({}, secret, { subject: userId, expiresIn: '7d', algorithm: 'HS256' });
   },
 };
