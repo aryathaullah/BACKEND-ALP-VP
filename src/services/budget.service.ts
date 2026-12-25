@@ -76,7 +76,7 @@ async function calculate(userId: string, now: Date) {
 
   const { average, days } = averageDailySpending(expenses, today);
   const predictedSpending = Math.round(average * daysLeft);
-  const projectedEndBalance = budgetToday - predictedSpending;
+  const projectedEndBalance = freeMoney - predictedSpending;
 
   return {
     user,
